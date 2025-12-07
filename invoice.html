@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prayluxe Invoice Generator</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        /* Base Styles */
+        body {
+            font-family: 'Helvetica', 'Arial', sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+            color: #555;
+        }
+
+        /* Controls (Buttons) Header */
+        .controls {
+            max-width: 800px;
+            margin: 0 auto 20px auto;
+            text-align: right;
+            padding: 10px;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        button {
+            background-color: #2C3E50;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 16px;
+            margin-left: 10px;
+            transition: background-color 0.3s ease;
+        }
+
+        button:hover {
+            background-color: #34495e;
+        }
+
+        button.add-btn {
+            background-color: #C5A065;
+        }
+
+        button.add-btn:hover {
+            background-color: #b08d57;
+        }
+
+        button.delete-btn {
+            background-color: #e74c3c;
+            padding: 6px 12px;
+            font-size: 14px;
+            margin: 0;
+        }
+
+        /* Main Invoice Container */
+        .invoice-box {
+            max-width: 800px;
+            margin: auto;
+            padding: 30px;
+            border: 1px solid #eee;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+            font-size: 16px;
+            line-height: 24px;
+            background-color: white;
+            position: relative;
+            overflow: hidden;
+            /* Watermark applied here using SVG data URI for crispness */
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' version='1.1' height='150px' width='150px'><text transform='translate(20, 100) rotate(-45)' fill='rgba(197, 160, 101, 0.15)' font-size='30' font-family='Helvetica, Arial, sans-serif' font-weight='bold'>ORIGINAL</text></svg>");
+            background-repeat: repeat;
+            background-position: center;
+        }
+
+        /* Layout & Typography */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #C5A065;
+            padding-bottom: 20px;
+        }
+
+        .logo img {
+            max-width: 200px;
+            height: auto;
+        }
+
+        .company-details {
+            text-align: right;
+        }
+
+        .company-name {
+            font-size: 28px;
+            color: #2C3E50;
+            font-weight: bold;
+            margin: 0;
+            text-transform: uppercase;
+        }
+
+        .invoice-title {
+            color: #C5A065;
+            font-size: 24px;
+            text-transform: uppercase;
+            text-align: right;
+            margin-top: 5px;
+            margin-bottom: 30px;
+        }
+
+        .info-section {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 40px;
+            gap: 20px;
+        }
+
+        .info-block {
+            width: 48%;
+        }
+
+        /* Inputs */
+        input {
+            font-family: inherit;
+            font-size: inherit;
+            color: inherit;
+            background: rgba(255, 255, 255, 0.8);
+            /* Slight background to make text pop over watermark */
+        }
+
+        input.editable-field {
+            border: 1px solid #ddd;
+            padding: 8px;
+            border-radius: 4px;
+            width: 100%;
+            box-sizing: border-box;
+            margin-bottom: 5px;
+        }
+
+        input.clean-input {
+            border: 1px solid transparent;
+            background: transparent;
+            width: 100%;
+            padding: 4px;
+        }
+
+        input.clean-input:hover,
+        input.clean-input:focus {
+            border: 1px solid #ddd;
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        /* Tables */
+        table.main-table {
+            width: 100%;
+            line-height: inherit;
+            text-align: left;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            background: rgba(255, 255, 255, 0.8);
+        }
+
+        th {
+            background: #2C3E50;
+            color: white;
+            font-weight: bold;
+            padding: 12px;
+            text-transform: uppercase;
+            font-size: 14px;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+            vertical-align: top;
+        }
+
+        .amount-col {
+            text-align: right;
+        }
+
+        /* Totals Section */
+        .totals-section {
+            margin-top: 20px;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .totals-table {
+            width: 300px;
+            background: rgba(255, 255, 255, 0.8);
+        }
+
+        .totals-table td {
+            padding: 8px;
+            border: none;
+        }
+
+        .grand-total {
+            border-top: 2px solid #C5A065 !important;
+            font-weight: bold;
+            font-size: 18px;
+            color: #2C3E50;
+            padding-top: 15px !important;
+        }
+
+        /* Signature */
+        .signature-section {
+            margin-top: 60px;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .signature-box {
+            text-align: center;
+            width: 200px;
+        }
+
+        .signature-line {
+            border-top: 1px solid #333;
+            margin-top: 40px;
+            padding-top: 5px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        /* =========================================
+           MOBILE RESPONSIVE STYLES
+        ========================================= */
+        @media only screen and (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            .controls {
+                text-align: center;
+                margin-bottom: 10px;
+            }
+
+            .controls button {
+                width: 100%;
+                margin: 5px 0;
+                display: block;
+            }
+
+            .invoice-box {
+                padding: 15px;
+                font-size: 14px;
+            }
+
+            .header {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+            }
+
+            .company-details {
+                text-align: center;
+                margin-top: 20px;
+            }
+
+            .invoice-title {
+                text-align: center;
+            }
+
+            .info-section {
+                flex-direction: column;
+                gap: 30px;
+            }
+
+            .info-block {
+                width: 100%;
+            }
+
+            /* On mobile, align the invoice details left so inputs are easier to use */
+            .info-block.meta {
+                text-align: left;
+            }
+
+            .info-block.meta table {
+                float: none;
+                width: 100%;
+            }
+
+            .info-block.meta input {
+                text-align: left !important;
+            }
+
+
+            /* --- Responsive Table (Stacking Rows) --- */
+            table.main-table,
+            .main-table thead,
+            .main-table tbody,
+            .main-table th,
+            .main-table td,
+            .main-table tr {
+                display: block;
+            }
+
+            /* Hide table headers (but keep accessible) */
+            .main-table thead tr {
+                position: absolute;
+                top: -9999px;
+                left: -9999px;
+            }
+
+            .main-table tr {
+                border: 1px solid #ccc;
+                margin-bottom: 15px;
+                background: rgba(255, 255, 255, 0.9);
+                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            }
+
+            .main-table td {
+                /* Behave like a row */
+                border: none;
+                border-bottom: 1px solid #eee;
+                position: relative;
+                padding-left: 45%;
+                /* Space for label */
+                text-align: right;
+                display: flex;
+                align-items: center;
+                justify-content: flex-end;
+            }
+
+            /* Add labels before data */
+            .main-table td:before {
+                position: absolute;
+                top: 50%;
+                transform: translateY(-50%);
+                left: 10px;
+                width: 40%;
+                white-space: nowrap;
+                text-align: left;
+                font-weight: bold;
+                color: #2C3E50;
+            }
+
+            /* Label content based on column index */
+            .main-table td:nth-of-type(1):before {
+                content: "Description";
+            }
+
+            .main-table td:nth-of-type(2):before {
+                content: "Quantity";
+            }
+
+            .main-table td:nth-of-type(3):before {
+                content: "Unit Price";
+            }
+
+            .main-table td:nth-of-type(4):before {
+                content: "Total";
+            }
+
+            /* Adjust delete button cell */
+            .main-table td:nth-of-type(5) {
+                padding-left: 10px;
+                justify-content: center;
+                background: #f9f9f9;
+            }
+
+            .main-table td:nth-of-type(5):before {
+                content: none;
+            }
+
+            .totals-section {
+                justify-content: center;
+            }
+
+            .totals-table {
+                width: 100%;
+            }
+        }
+
+        /* Print styles to clean up PDF generation */
+        @media print {
+            .invoice-box {
+                box-shadow: none;
+                border: none;
+            }
+
+            body {
+                background: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="controls" data-html2canvas-ignore="true">
+        <button onclick="addRow()" class="add-btn"><i class="fas fa-plus"></i> Add Item</button>
+        <button onclick="generatePDF()"><i class="fas fa-file-pdf"></i> Download PDF</button>
+    </div>
+
+    <div class="invoice-box" id="invoice">
+        <div class="header">
+            <div class="logo">
+                <img src="prayluxe-logo.png" alt="Prayluxe Logo">
+            </div>
+            <div class="company-details">
+                <h1 class="company-name">PRAYLUXE</h1>
+                <div style="font-size: 12px; letter-spacing: 2px; margin-bottom: 10px; color: #C5A065;">EVENTS &
+                    PLANNING</div>
+                <div><i class="fas fa-map-marker-alt" style="color: #C5A065; margin-right: 5px;"></i> Before Idrisima
+                    Estate, Piwoyi Airport Road</div>
+                <div>Abuja</div>
+                <div><i class="fas fa-phone" style="color: #C5A065; margin-right: 5px;"></i> <strong>Tel:
+                    </strong>09036198409, 07017503928</div>
+            </div>
+        </div>
+
+        <h2 class="invoice-title">INVOICE</h2>
+
+        <div class="info-section">
+            <div class="info-block">
+                <strong style="color: #2C3E50;"><i class="fas fa-user" style="margin-right: 5px;"></i> BILL
+                    TO:</strong><br>
+                <input type="text" class="editable-field" placeholder="Client Name"
+                    style="font-weight: bold; margin-top: 10px;"><br>
+                <input type="text" class="editable-field" placeholder="Client Address Line 1"><br>
+                <input type="text" class="editable-field" placeholder="City, State"><br>
+                <input type="text" class="editable-field" placeholder="Client Phone">
+            </div>
+            <div class="info-block meta" style="text-align: right;">
+                <table style="width: auto; float: right; background: transparent;">
+                    <tr>
+                        <td style="padding: 4px; border: none;"><strong style="color: #2C3E50;"><i
+                                    class="fas fa-hashtag" style="margin-right: 5px;"></i> Invoice #:</strong></td>
+                        <td style="padding: 4px; border: none;"><input type="text" id="invoiceNo" class="clean-input"
+                                style="text-align: right; width: 100px;"></td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 4px; border: none;"><strong style="color: #2C3E50;"><i
+                                    class="fas fa-calendar-alt" style="margin-right: 5px;"></i> Date:</strong></td>
+                        <td style="padding: 4px; border: none;"><input type="date" id="datePicker" class="clean-input"
+                                style="text-align: right; width: 130px;"></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <table class="main-table">
+            <thead>
+                <tr>
+                    <th style="width: 45%;">Description</th>
+                    <th style="width: 15%;">Quantity</th>
+                    <th style="width: 15%;">Unit Price (₦)</th>
+                    <th style="width: 15%; text-align: right;">Total (₦)</th>
+                    <th style="width: 10%;" data-html2canvas-ignore="true"></th>
+                </tr>
+            </thead>
+            <tbody id="invoiceItems">
+            </tbody>
+        </table>
+
+        <div class="totals-section">
+            <table class="totals-table">
+                <tr>
+                    <td><strong>Subtotal:</strong></td>
+                    <td class="amount-col" id="subtotal">₦0.00</td>
+                </tr>
+                <tr>
+                    <td><strong>VAT (7.5%):</strong></td>
+                    <td class="amount-col" id="tax">₦0.00</td>
+                </tr>
+                <tr>
+                    <td class="grand-total">Total:</td>
+                    <td class="grand-total amount-col" id="grandTotal">₦0.00</td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="signature-section">
+            <div class="signature-box">
+                <img src="signature-main.png" alt="Signature"
+                    style="max-height: 80px; display: block; margin: 0 auto -10px auto;">
+                <div class="signature-line" style="margin-top: 10px;">Management Signature</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Set today's date automatically
+        document.getElementById('datePicker').valueAsDate = new Date();
+
+        // Calculate row totals and grand totals
+        function calculateTotal() {
+            const rows = document.querySelectorAll('#invoiceItems tr');
+            let subtotal = 0;
+
+            rows.forEach(row => {
+                const inputs = row.getElementsByTagName('input');
+                // Ensure we are finding the right inputs even in mobile view
+                const qtyInput = Array.from(inputs).find(i => i.name === 'qty');
+                const priceInput = Array.from(inputs).find(i => i.name === 'price');
+                const totalCell = row.querySelector('.row-total');
+
+                const qty = parseFloat(qtyInput.value) || 0;
+                const price = parseFloat(priceInput.value) || 0;
+                const total = qty * price;
+
+                totalCell.innerText = total.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                subtotal += total;
+            });
+
+            // Calculate Tax (7.5%)
+            const taxRate = 0.075;
+            const taxAmount = subtotal * taxRate;
+            const grandTotal = subtotal + taxAmount;
+
+            document.getElementById('subtotal').innerText = '₦' + subtotal.toLocaleString('en-NG', { minimumFractionDigits: 2 });
+            document.getElementById('tax').innerText = '₦' + taxAmount.toLocaleString('en-NG', { minimumFractionDigits: 2 });
+            document.getElementById('grandTotal').innerText = '₦' + grandTotal.toLocaleString('en-NG', { minimumFractionDigits: 2 });
+        }
+
+        // Add a new row to the table
+        function addRow() {
+            const table = document.getElementById('invoiceItems');
+            const newRow = table.insertRow();
+
+            // Using specific names for inputs to help with calculation selection
+            newRow.innerHTML = `
+                <td><input type="text" class="clean-input" placeholder="Item description" name="desc"></td>
+                <td><input type="number" class="clean-input" value="1" oninput="calculateTotal()" min="0" name="qty"></td>
+                <td><input type="number" class="clean-input" value="0" oninput="calculateTotal()" min="0" name="price"></td>
+                <td class="amount-col row-total">0.00</td>
+                <td data-html2canvas-ignore="true" style="text-align: center;"><button class="delete-btn" onclick="removeRow(this)"><i class="fas fa-trash-alt"></i></button></td>
+            `;
+            calculateTotal(); // Recalculate immediately upon adding
+        }
+
+        // Remove a row
+        function removeRow(btn) {
+            const row = btn.closest('tr');
+            // Allow removing down to 0 rows if desired, or keep > 1 to always have one
+            row.parentNode.removeChild(row);
+            calculateTotal();
+        }
+
+        // Initialize with default items
+        window.onload = function () {
+            const items = [
+                { desc: 'Materials', qty: 1, price: 254000 },
+                { desc: 'Balloons and decoration of banner', qty: 1, price: 80000 },
+                { desc: 'Podium', qty: 1, price: 20000 },
+                { desc: 'Table covers', qty: 1, price: 30000 },
+                { desc: 'Logistics (To and Fro)', qty: 1, price: 70000 },
+                { desc: 'Service Charge', qty: 1, price: 150000 }
+            ];
+
+            // Convert images to Base64 to avoid CORS/loading issues during PDF generation
+            const images = document.querySelectorAll('#invoice img');
+            images.forEach(img => {
+                // Check if already data URL
+                if (img.src.startsWith('data:')) return;
+
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                const tempImg = new Image();
+
+                tempImg.onload = function () {
+                    canvas.width = tempImg.width;
+                    canvas.height = tempImg.height;
+                    ctx.drawImage(tempImg, 0, 0);
+                    try {
+                        img.src = canvas.toDataURL('image/png');
+                    } catch (e) {
+                        console.warn('Could not convert image to Base64 (likely CORS):', img.src);
+                    }
+                };
+                // Force crossOrigin anonymous if serving from same domain/server
+                tempImg.crossOrigin = 'Anonymous';
+                tempImg.src = img.src;
+            });
+
+            const table = document.getElementById('invoiceItems');
+            // Clear existing rows if any (though usually empty on load)
+            table.innerHTML = '';
+
+            items.forEach(item => {
+                const newRow = table.insertRow();
+                newRow.innerHTML = `
+                    <td><input type="text" class="clean-input" value="${item.desc}" name="desc"></td>
+                    <td><input type="number" class="clean-input" value="${item.qty}" oninput="calculateTotal()" min="0" name="qty"></td>
+                    <td><input type="number" class="clean-input" value="${item.price}" oninput="calculateTotal()" min="0" name="price"></td>
+                    <td class="amount-col row-total">0.00</td>
+                    <td data-html2canvas-ignore="true" style="text-align: center;"><button class="delete-btn" onclick="removeRow(this)"><i class="fas fa-trash-alt"></i></button></td>
+                `;
+            });
+
+            calculateTotal();
+
+            // Generate random invoice number
+            document.getElementById('invoiceNo').value = 'PX' + Math.floor(100000 + Math.random() * 900000);
+        }
+
+        // Generate and download the PDF
+        function generatePDF() {
+            // Temporarily reduce shadow for cleaner print
+            const invoiceBox = document.getElementById('invoice');
+            const originalShadow = invoiceBox.style.boxShadow;
+            invoiceBox.style.boxShadow = 'none';
+
+            const element = document.getElementById('invoice');
+            const opt = {
+                margin: 0.3,
+                filename: 'Prayluxe_Invoice.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: {
+                    scale: 2, // Higher scale for better clarity
+                    useCORS: true,
+                    logging: true,
+                    scrollY: 0,
+                    windowWidth: document.documentElement.offsetWidth // Fix for potential cutoff
+                },
+                jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+            };
+
+            // Generate PDF and then restore shadow
+            html2pdf().set(opt).from(element).save()
+                .then(function () {
+                    invoiceBox.style.boxShadow = originalShadow;
+                })
+                .catch(function (err) {
+                    console.error('PDF Generation Error:', err);
+                    alert('Error generating PDF. Check console for details.');
+                    invoiceBox.style.boxShadow = originalShadow;
+                });
+        }
+    </script>
+</body>
+
+</html>
